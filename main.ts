@@ -1,18 +1,17 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// Kepler Drift: the hand-in program for the best-space-exploration-game bounty
+// (Node 22, standard library only). The game is this directory's game/ folder, plain
+// static files a desktop browser loads offline (game/index.html and its ES modules, no
+// library and no network request), and the program hands it in: it copies game/ and
+// screenshots/ from beside this file to /output and writes /output/dossier.json, the
+// summary the judge reads, with the vendored make.fun library. The screenshots in
+// screenshots/ are real renders of the game's own code, staged with ?shot= and taken
+// in headless Chrome (see shots.json for the four scenes).
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,6 +48,29 @@ try {
   // grader keeps a run's output from you, so a local run (above) is where you read this before you submit.
   console.error(refusalReport(out, 'game', caps, err));
   process.exitCode = 1;
+}
+
+// Kepler Drift's own summary line: what the hand-in holds, so a local run shows the
+// entry at a glance (the grader ignores stdout; the dossier is the entry).
+if (process.exitCode !== 1) {
+  const gameFiles = countFiles(join(out, 'game'));
+  const shots = existsSync(join(out, 'screenshots'))
+    ? readdirSync(join(out, 'screenshots')).filter((name) => !name.startsWith('.'))
+    : [];
+  const dossierBytes = statSync(join(out, 'dossier.json')).size;
+  console.log(
+    `kepler-drift: handed in ${gameFiles} game files, ${shots.length} screenshots, dossier.json ${dossierBytes} bytes`,
+  );
+}
+
+/** Count the plain files under `dir`, recursively, for the summary line above. */
+function countFiles(dir: string): number {
+  let count = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) count += countFiles(join(dir, entry.name));
+    else if (entry.isFile()) count += 1;
+  }
+  return count;
 }
 
 // ---- dossier refusals: this block is the same in every make.fun game and app kit's main.ts ----
